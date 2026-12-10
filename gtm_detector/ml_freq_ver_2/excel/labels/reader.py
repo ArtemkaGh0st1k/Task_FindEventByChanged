@@ -32,12 +32,14 @@ class LabelExcelReader:
         """
 
         if self.label_parquet_path.exists():
-            return pd.read_parquet(LABEL_DIR / "label.parquet")
+            return pd.read_parquet(self.label_parquet_path)
         
         label_table = pd.read_excel(self.label_excel_path,
                                     sheet_name=req_sheets,
                                     usecols=req_cols).get(req_sheets[0])
         label_table = label_table[list(self.COLUMNS)].rename(columns=self.COLUMNS)
+
+        # очитска типов данных, приведение к единому формату
 
         label_table["cluster_id"] = label_table["cluster_id"].astype(str)
         label_table["well_id"] = label_table["well_id"].astype(str)
