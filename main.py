@@ -12,4 +12,5 @@ if __name__ == "__main__":
     #l_eda.visualize(df)
 
     s_reader = StatsExcelReader()
-    s_reader.read()
+    res = s_reader.read()
+    res1 = s_reader.to_dataframe_half_year(res)
