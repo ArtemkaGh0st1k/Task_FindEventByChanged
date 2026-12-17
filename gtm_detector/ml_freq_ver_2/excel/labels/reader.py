@@ -1,15 +1,13 @@
 import pandas as pd
 from pathlib import Path
 
+from gtm_detector.ml_freq_ver_2.config import GlobalConfig
 
-PROJECT_DIR = Path(__file__).resolve().parents[4]
-LABEL_DIR = PROJECT_DIR / "gtm_detector"/ "ml_freq_ver_2" / "excel" / "labels"
-LABEL_EXCEL_PATH = PROJECT_DIR / "resources" / "labeled_data.xlsx"
 
 class LabelExcelReader:
-    def __init__(self, label_excel_path = LABEL_EXCEL_PATH):
+    def __init__(self, label_excel_path = GlobalConfig.LABEL_EXCEL_PATH):
         self.label_excel_path = label_excel_path
-        self.label_parquet_path = LABEL_DIR / "label.parquet"
+        self.label_parquet_path = GlobalConfig.LABEL_DIR / "label.parquet"
         self.COLUMNS = \
         {
             "Куст" : "cluster_id",

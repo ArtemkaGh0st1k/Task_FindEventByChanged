@@ -1,6 +1,7 @@
 from gtm_detector.ml_freq_ver_2.excel.labels.reader import LabelExcelReader
 from gtm_detector.ml_freq_ver_2.excel.labels.eda import LabelEDA
 from gtm_detector.ml_freq_ver_2.excel.stats.reader import StatsExcelReader
+from gtm_detector.ml_freq_ver_2.excel.stats.serializer import StatsSerializer
 
 
 if __name__ == "__main__":
@@ -12,5 +13,7 @@ if __name__ == "__main__":
     #l_eda.visualize(df)
 
     s_reader = StatsExcelReader()
-    res = s_reader.read()
-    res1 = s_reader.to_dataframe_half_year(res)
+    wells = s_reader.read()
+    clean_wells = s_reader.convert_to_well_half_year(wells)
+
+    StatsSerializer.save_wells(clean_wells)

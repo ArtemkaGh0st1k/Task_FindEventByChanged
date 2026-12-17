@@ -3,10 +3,7 @@ from pathlib import Path
 from openpyxl.utils import column_index_from_string
 
 from gtm_detector.ml_freq_ver_2.data.well import Well
-
-
-PROJECT_DIR = Path(__file__).resolve().parents[4]
-STATS_DIR = PROJECT_DIR / "resources" / "statistics"
+from gtm_detector.ml_freq_ver_2.config import GlobalConfig
 
 
 class WellDto:
@@ -20,7 +17,7 @@ class StatsExcelReader:
 
     FILES = "*/*.xlsx"
 
-    def __init__(self, stats_dir : Path = STATS_DIR):
+    def __init__(self, stats_dir : Path = GlobalConfig.STATS_DIR):
         self.stats_dir = stats_dir
 
         self.sheet_names = \
@@ -46,7 +43,7 @@ class StatsExcelReader:
                 "start_25" : pd.date_range(start="2025-01-01", end="2025-06-30", freq="1D"),
                 "end_25" : pd.date_range(start="2025-07-01", end="2025-12-31", freq="1D"),
                 "start_26" : pd.date_range(start="2026-01-01", end="2026-06-30", freq="1D"),
-                "end_26" : pd.date_range(start="2026-07-01", end="2026-12-31", freq="1D")
+                "end_26" : pd.date_range(start="2026-07-01", end="2026-11-02", freq="1D")           # FIXME: выгрузка была сделана в 26 году, поэтому не до конца года !!!
             }
 
         self.year_stats = \
@@ -131,12 +128,22 @@ class StatsExcelReader:
         return half_year_wells
 
 
-    def to_dataframe_half_year(self, half_year_wells : list[tuple[pd.DatetimeIndex, list[dict]]]):
+    def convert_to_well_half_year(self, half_year_wells : list[tuple[pd.DatetimeIndex, list[dict]]]):
+        """
+        Обработанные полугодовые статистики оборачивает в специальный объект `Well`,
+        у которого отдельно доступны поля `well_id` и `cluster_id`.
+        Также все необходимые листы `req_sheet` обернуты в `DataFrame`,
+        индекс у которого является дата (а именно 1 день). 
 
-        clean_wells : dict[str, list[pd.DataFrame]] = {}
+        Важно: \n
+        Конец 26 года `end_26` был не до конца выгружен. Так что 26 год получится неполный, а до начала ноября.
+        """
+
+        clean_wells : dict[str, list[Well]] = {}
         for (hy, _), wells in zip(self.half_year_stats.items(), half_year_wells, strict=True):
+            clean_wells[hy] = []
+            
             datetime = wells[0]
-
             for well in wells[1]:
                 w_id = well.get('well_id')
                 c_id = well.get('cluster_id')
@@ -150,9 +157,11 @@ class StatsExcelReader:
                     )
 
                 clean_well = Well(w_id, c_id, df)
-                clean_wells.append(clean_well)
+                clean_wells[hy].append(clean_well)
 
-        clean_wells[hy] = clean_wells
+            clean_wells[hy] = clean_wells
+
+        return clean_wells
 
 
     def _merge_half_year(self, h1 : pd.DatetimeIndex, h2 : pd.DatetimeIndex) -> pd.DatetimeIndex:
