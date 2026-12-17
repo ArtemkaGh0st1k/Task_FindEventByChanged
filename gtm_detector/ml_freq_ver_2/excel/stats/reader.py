@@ -4,6 +4,7 @@ from openpyxl.utils import column_index_from_string
 
 from gtm_detector.ml_freq_ver_2.data.well import Well
 from gtm_detector.ml_freq_ver_2.config import GlobalConfig
+from gtm_detector.ml_freq_ver_2.excel.stats.serializer import StatsSerializer
 
 
 class WellDto:
@@ -65,7 +66,7 @@ class StatsExcelReader:
     def read(self, 
              req_sheets = ["Qж", "Обв", "Qн", "Fэцн ТМ(сут)"],     # Qж, Обв, Qн, F
              req_columns = ['F', 'J'],                             # скв, куст
-             start_col_date = 'U'):                                # столбец нач даты
+             start_col_date = 'U') -> dict[str, list[Well]] | list[tuple[pd.DatetimeIndex, dict]]:                                # столбец нач даты
         """
         Делает полугодовые выгрузки в формате:
 
@@ -83,7 +84,13 @@ class StatsExcelReader:
         В исходе оператор `return` возвращает список кортежей, где \n
         0 - дата    \n
         1 - список скважин
+
+        Если есть кешированные данные, то загружает уже их, чтобы не тратить время на чтение.
+        Данные загружаться уже оищенные, приведенные в струкутуру `Well`
         """
+
+        if GlobalConfig.CACHE_STATS_HALF_YEAR.exists():
+            return StatsSerializer.load_wells()
 
         files = self.files()
 
@@ -139,9 +146,15 @@ class StatsExcelReader:
         Конец 26 года `end_26` был не до конца выгружен. Так что 26 год получится неполный, а до начала ноября.
         """
 
+        if not isinstance(half_year_wells, list):
+            raise TypeError(f"half_year_wells имеет не верный тип!")
+
         clean_wells : dict[str, list[Well]] = {}
         for (hy, _), wells in zip(self.half_year_stats.items(), half_year_wells, strict=True):
             clean_wells[hy] = []
+
+            if not isinstance(hy, str) or not isinstance(_, pd.DatetimeIndex):
+                return TypeError(f"{hy.__str__} или {_.__str__} должны иметь необходиме типы") 
             
             datetime = wells[0]
             for well in wells[1]:
