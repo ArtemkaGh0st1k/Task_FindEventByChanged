@@ -66,7 +66,8 @@ class StatsExcelReader:
     def read(self, 
              req_sheets = ["Qж", "Обв", "Qн", "Fэцн ТМ(сут)"],     # Qж, Обв, Qн, F
              req_columns = ['F', 'J'],                             # скв, куст
-             start_col_date = 'U') -> dict[str, list[Well]] | list[tuple[pd.DatetimeIndex, dict]]:                                # столбец нач даты
+             start_col_date = 'U',
+             save_file = True) -> tuple[ dict[str, list[Well]] | list[tuple[pd.DatetimeIndex, dict]] ]:                                # столбец нач даты
         """
         Делает полугодовые выгрузки в формате:
 
@@ -86,7 +87,7 @@ class StatsExcelReader:
         1 - список скважин
 
         Если есть кешированные данные, то загружает уже их, чтобы не тратить время на чтение.
-        Данные загружаться уже оищенные, приведенные в струкутуру `Well`
+        Данные загружаться уже оищенные, приведенные в струкутуру `Well`.
         """
 
         if GlobalConfig.CACHE_STATS_HALF_YEAR.exists():
@@ -131,6 +132,9 @@ class StatsExcelReader:
                     grouped_by_half_year.append(clean_well)
                 
             half_year_wells.append((date, grouped_by_half_year))
+        
+        if save_file:
+            StatsSerializer.save_wells(half_year_wells)
 
         return half_year_wells
 
@@ -158,6 +162,8 @@ class StatsExcelReader:
             
             datetime = wells[0]
             for well in wells[1]:
+
+                #w_copy = well.copy()
                 w_id = well.get('well_id')
                 c_id = well.get('cluster_id')
 
@@ -171,8 +177,6 @@ class StatsExcelReader:
 
                 clean_well = Well(w_id, c_id, df)
                 clean_wells[hy].append(clean_well)
-
-            clean_wells[hy] = clean_wells
 
         return clean_wells
 
