@@ -34,37 +34,92 @@ def get_well_by_period(df : pd.DataFrame):
     half_year_wells = stats_reader.read()
     half_year_wells = stats_reader.convert_to_well_half_year(half_year_wells.copy())
 
+    half_year_str_list = list(stats_reader.half_year_stats.keys())
+
+    label_wells : list[Well] = []
     for row in df_sorted_by_date.itertuples(index=False):
 
         start_date : pd.Timestamp = row.start_date
         end_date : pd.Timestamp = row.end_date
 
-        # находим диапазон дат откуда будут браться статистика
-        # может быть диапазон больше полугода и уходит в следующие диапазноы
+        if start_date > end_date:
+            raise
 
-        req_well : Well = None
-        index : pd.TimedeltaIndex = None
-        res_df : pd.DataFrame = None
-        for d, p in stats_reader.half_year_stats.items():
+        start_date_str = get_half(start_date)
+        end_date_str = get_half(end_date)
 
-            # продумать млгоритм склеивания start_date и end_date
-            if start_date >= p.min() and start_date <= p.max():
-                wells_by_half_year = half_year_wells.get(d)
+        start_date_idx = half_year_str_list.index(start_date_str)
+        end_date_idx = half_year_str_list.index(end_date_str) + 1
 
-                req_well = [w for w in wells_by_half_year if w.well_id == row.well_id][0]
-                if not res_df:
-                    res_df = req_well.frame.copy()
-                    index = res_df.index.copy()
-                else:
-                    index = stats_reader._merge_half_year(index.copy(), p.copy())
-                    res_df.join(req_well.frame, how='outer')
-                    res_df.reindex(index)   
+        req_half_year_wells = dict(list(half_year_wells.items())[start_date_idx:end_date_idx])
 
-        well = Well(row.well_id, row.cluster_id, res_df)
-        well.labels = Interval(start_date, end_date)
-                
+        merged_index : pd.TimedeltaIndex = None
+        frames : list[pd.DataFrame] = []
 
-        var = 3
+        catch_exc = False
+        for period, req_wells in req_half_year_wells.items():
+
+            try:
+                req_well = [rqw for rqw in req_wells if rqw.well_id == row.well_id][0]
+            except IndexError:
+                catch_exc = True
+                break
+
+            frame = req_well.frame.copy()
+            frames.append(frame)
+
+            merged_index = (frame.index.copy()
+                            if merged_index is None
+                            else stats_reader._merge_half_year(merged_index, stats_reader.half_year_stats[period]))
+
+        if catch_exc: 
+            continue
+
+        result_frame = pd.concat(frames, axis=0)
+        result_frame = result_frame.reindex(merged_index)
+        result_frame.sort_index()
+
+        label_well = Well(row.well_id, row.cluster_id, result_frame)
+        label_well.labels = Interval(start_date, end_date)
+        
+        label_wells.append(label_well)
+
+
+    return label_wells
+
+
+def get_half(date : pd.Timestamp):
+    match date.year:
+        case 2020:
+            if date.month < 6: return "start_20"
+            else: return "end_20"
+
+        case 2021:
+            if date.month < 6: return "start_21"
+            else: return"end_21"
+
+        case 2022:
+            if date.month < 6: return "start_22"
+            else: return "end_22"
+
+        case 2023:
+            if date.month < 6: return "start_23"
+            else: return "end_23"
+
+        case 2024:
+            if date.month < 6: return "start_24"
+            else: return "end_24"
+
+        case 2025:
+            if date.month < 6: return "start_25"
+            else: return "end_26"
+
+        case 2026:
+            if date.month < 6: return "start_26"
+            else: return "end_26"
+
+        case _:
+            raise
 
 
 
