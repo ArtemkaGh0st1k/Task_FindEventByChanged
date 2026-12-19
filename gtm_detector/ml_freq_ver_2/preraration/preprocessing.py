@@ -88,6 +88,22 @@ def get_well_by_period(df : pd.DataFrame):
     return label_wells
 
 
+def check_empty_values(label_wells : list[Well]) -> list[str]:
+
+    id_empty_wells : list[str] = []
+    count = 0
+    for well in label_wells:
+        has_nan = well.frame.isna().any().any()
+
+        if has_nan:
+            id_empty_wells.append(well.well_id)
+            count += 1
+            print(f"{well.well_id}={has_nan}")
+
+    print(f"Общее число скважин, если есть хотя бы один пропуск = {count}")
+    return id_empty_wells
+
+
 def get_half(date : pd.Timestamp):
     match date.year:
         case 2020:

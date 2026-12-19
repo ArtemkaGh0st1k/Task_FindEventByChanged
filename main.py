@@ -20,5 +20,6 @@ if __name__ == "__main__":
     #StatsSerializer.save_wells(clean_wells)
 
     wells = get_only_year_label()
-    get_well_by_period(wells)
+    label_wells = get_well_by_period(wells)
+    check_empty_values(label_wells)
     
